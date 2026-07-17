@@ -1,26 +1,23 @@
 import React, { useState, useMemo } from 'react';
-import { View, Text, ScrollView, StyleSheet, KeyboardAvoidingView, Platform, TouchableOpacity, TextInput, Alert } from 'react-native';
+import { View, Text, StyleSheet, KeyboardAvoidingView, Platform, TouchableOpacity, Alert } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { Feather } from '@expo/vector-icons';
 import { supabase } from '../../../lib/supabase/client';
 import { useAuthStore } from '../../../lib/store/authStore';
-import { Avatar } from '../../../components/ui/Avatar';
 import { Timer } from '../../../components/ui/Timer';
 import { Button } from '../../../components/ui/Button';
+import { ContributionInput } from '../../../components/story/ContributionInput';
 import { COLORS, SPACING, RADIUS } from '../../../constants/colors';
-
-const MAX_CHARS = 500;
 
 export default function ContributeScreen() {
   const { id } = useLocalSearchParams();
   const router = useRouter();
   const { profile: currentProfile } = useAuthStore();
-  const [content, setContent] = useState('');
   const [loading, setLoading] = useState(false);
 
   // Récupérer les données nécessaires
-  const { data, isLoading, refetch } = useQuery({
+  const { data, isLoading } = useQuery({
     queryKey: ['contribute-data', id, currentProfile?.id],
     queryFn: async () => {
       if (!currentProfile?.id) throw new Error('No user');
@@ -85,7 +82,7 @@ export default function ContributeScreen() {
     return allParas;
   }, [data]);
 
-  const handleSubmit = async () => {
+  const handleSubmit = async (content: string) => {
     if (!content.trim() || !data?.turn || !currentProfile) return;
 
     // Vérifier qu'on n'a pas déjà contribué ce tour
@@ -157,9 +154,6 @@ export default function ContributeScreen() {
     );
   }
 
-  const charCount = content.length;
-  const isOverLimit = charCount > MAX_CHARS;
-
   return (
     <KeyboardAvoidingView
       style={styles.container}
@@ -175,87 +169,14 @@ export default function ContributeScreen() {
         {data.turn?.ends_at && <Timer closesAt={data.turn.ends_at} />}
       </View>
 
-      <ScrollView style={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        {/* Contexte visible */}
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionLabel}>CONTEXTE À CONTINUER</Text>
-            {data.story?.mode !== 'open' && (
-              <Text style={styles.modeBadge}>
-                {data.story.mode === 'blind_1' ? '🕵️ Blind 1' : '🕵️ Blind 2'}
-              </Text>
-            )}
-          </View>
-
-          {visibleParagraphs.length > 0 ? (
-            <View style={styles.contextCard}>
-              {visibleParagraphs.map((para, idx) => (
-                <View key={idx} style={styles.paragraphBlock}>
-                  <Text style={styles.paragraphText}>{para}</Text>
-                </View>
-              ))}
-            </View>
-          ) : (
-            <Text style={styles.emptyText}>Aucun paragraphe encore</Text>
-          )}
-        </View>
-
-        {/* Votre proposition */}
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionLabel}>VOTRE PROPOSITION</Text>
-            <Text style={styles.charCount}>{charCount} / {MAX_CHARS} CARACTÈRES</Text>
-          </View>
-
-          <TextInput
-            style={[styles.input, isOverLimit && styles.inputError]}
-            placeholder="L'histoire continue...&#10;Inspiration libre, restez cohérent."
-            placeholderTextColor={COLORS.textMuted}
-            value={content}
-            onChangeText={setContent}
-            multiline
-            maxLength={MAX_CHARS}
-          />
-        </View>
-
-        {/* C'est votre tour */}
-        <View style={styles.section}>
-          <View style={styles.turnCard}>
-            <Text style={styles.turnTitle}>C'est votre tour !</Text>
-            <View style={styles.turnContent}>
-              <Avatar
-                url={currentProfile?.avatar_url}
-                pseudo={currentProfile?.pseudo || 'Vous'}
-                size={40}
-              />
-              <View style={styles.turnInfo}>
-                <Text style={styles.turnAuthor}>{currentProfile?.pseudo}</Text>
-                <View style={styles.participantBadge}>
-                  <Text style={styles.participantText}>PARTICIPANT</Text>
-                </View>
-              </View>
-            </View>
-          </View>
-        </View>
-
-        {/* Info footer */}
-        <View style={styles.infoBox}>
-          <Text style={styles.infoText}>
-            Une fois soumise, votre proposition entrera en phase de vote communautaire. Bonne chance !
-          </Text>
-        </View>
-      </ScrollView>
-
-      {/* Footer avec bouton */}
-      <View style={styles.footer}>
-        <Button
-          label="Soumettre ma proposition"
-          onPress={handleSubmit}
-          loading={loading}
-          disabled={!content.trim() || isOverLimit}
-          size="lg"
-        />
-      </View>
+      {/* Toute la logique de saisie (contexte visible, validation, soumission)
+          vit désormais dans un seul endroit : ContributionInput. */}
+      <ContributionInput
+        visibleParagraphs={visibleParagraphs}
+        onSubmit={handleSubmit}
+        loading={loading}
+        mode={data.story.mode}
+      />
     </KeyboardAvoidingView>
   );
 }
@@ -296,137 +217,5 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '600',
     color: COLORS.text,
-  },
-  scrollContent: {
-    flex: 1,
-    paddingHorizontal: SPACING.md,
-  },
-  section: {
-    paddingVertical: SPACING.lg,
-    borderBottomWidth: 0.5,
-    borderBottomColor: COLORS.border,
-  },
-  sectionHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: SPACING.md,
-  },
-  sectionLabel: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: COLORS.textMuted,
-    letterSpacing: 0.5,
-  },
-  modeBadge: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: COLORS.primary,
-  },
-  charCount: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: COLORS.textMuted,
-  },
-  contextCard: {
-    backgroundColor: COLORS.surface,
-    borderRadius: RADIUS.lg,
-    padding: SPACING.md,
-    borderLeftWidth: 3,
-    borderLeftColor: COLORS.primary,
-  },
-  paragraphBlock: {
-    marginBottom: SPACING.md,
-  },
-  paragraphBlock: {
-    paddingBottom: SPACING.md,
-    borderBottomWidth: 0.5,
-    borderBottomColor: COLORS.border,
-  },
-  paragraphText: {
-    fontSize: 13,
-    lineHeight: 20,
-    color: COLORS.text,
-    fontStyle: 'italic',
-  },
-  emptyText: {
-    fontSize: 13,
-    color: COLORS.textMuted,
-    fontStyle: 'italic',
-    padding: SPACING.md,
-  },
-  input: {
-    backgroundColor: COLORS.surface,
-    borderRadius: RADIUS.lg,
-    borderWidth: 0.5,
-    borderColor: COLORS.border,
-    paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.md,
-    color: COLORS.text,
-    fontSize: 14,
-    minHeight: 120,
-    textAlignVertical: 'top',
-  },
-  inputError: {
-    borderColor: COLORS.error,
-  },
-  turnCard: {
-    backgroundColor: COLORS.surface,
-    borderRadius: RADIUS.lg,
-    padding: SPACING.md,
-    borderWidth: 0.5,
-    borderColor: COLORS.border,
-  },
-  turnTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: COLORS.text,
-    marginBottom: SPACING.md,
-  },
-  turnContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.md,
-  },
-  turnInfo: {
-    flex: 1,
-  },
-  turnAuthor: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: COLORS.text,
-    marginBottom: SPACING.xs,
-  },
-  participantBadge: {
-    backgroundColor: COLORS.primary + '20',
-    borderRadius: RADIUS.md,
-    paddingVertical: SPACING.xs,
-    paddingHorizontal: SPACING.sm,
-    alignSelf: 'flex-start',
-  },
-  participantText: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: COLORS.primary,
-  },
-  infoBox: {
-    backgroundColor: COLORS.surface,
-    borderRadius: RADIUS.lg,
-    padding: SPACING.md,
-    marginVertical: SPACING.lg,
-    borderWidth: 0.5,
-    borderColor: COLORS.border,
-  },
-  infoText: {
-    fontSize: 12,
-    color: COLORS.textSecondary,
-    lineHeight: 18,
-    fontStyle: 'italic',
-  },
-  footer: {
-    paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.md,
-    borderTopWidth: 0.5,
-    borderTopColor: COLORS.border,
   },
 });

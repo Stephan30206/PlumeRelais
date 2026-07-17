@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { View, Text, ScrollView, StyleSheet, TouchableOpacity, Image, Alert, ListViewBase } from 'react-native';
+import { View, Text, ScrollView, StyleSheet, TouchableOpacity, Image, Alert } from 'react-native';
 import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Feather } from '@expo/vector-icons';
@@ -28,25 +28,77 @@ export default function StoryScreen() {
   const { data, isLoading } = useQuery({
     queryKey: ['story', id],
     queryFn: async () => {
-      const [storyRes, turnRes, contribRes, memberRes] = await Promise.all([
+      const [storyRes, turnsRes, contribRes, memberRes] = await Promise.all([
         supabase.from('stories').select('*, creator:profiles!creator_id(*)').eq('id', id).single(),
-        supabase.from('turns').select('*').eq('story_id', id).order('turn_number', { ascending: false }).limit(1).maybeSingle(),
-        supabase.from('contributions').select('*, author:profiles!author_id(*)').eq('story_id', id).eq('is_canon', true).order('created_at'),
+        supabase.from('turns').select('*').eq('story_id', id).order('turn_number', { ascending: true }),
+        supabase.from('contributions').select('*, author:profiles!author_id(*)').eq('story_id', id).order('created_at', { ascending: true }),
         supabase.from('story_members').select('user_id').eq('story_id', id).eq('user_id', profile?.id ?? '').maybeSingle(),
       ]);
+
+      console.log('=== DEBUG STORY ID:', id);
+      console.log('=== DEBUG contribRes.error:', contribRes.error);
+      console.log('=== DEBUG contribRes.data.length:', contribRes.data?.length);
+      console.log(
+        '=== DEBUG contribRes.data (is_canon values):',
+        contribRes.data?.map((contribution) => ({
+          id: contribution.id,
+          is_canon: contribution.is_canon,
+          turn_id: contribution.turn_id,
+        })),
+      );
+      console.log('=== DEBUG turnsRes.error:', turnsRes.error);
+      console.log(
+        '=== DEBUG turnsRes.data:',
+        turnsRes.data?.map((turn) => ({
+          id: turn.id,
+          phase: turn.phase,
+          canon_contribution_id: turn.canon_contribution_id,
+        })),
+      );
+
+      const turns = turnsRes.data ?? [];
+      const currentTurn = turns[turns.length - 1] ?? null;
+      const canonIds = new Set(
+        turns
+          .map((turn) => turn.canon_contribution_id)
+          .filter((contributionId): contributionId is string => !!contributionId),
+      );
+      const canonContribs = (contribRes.data ?? []).filter(
+        (contribution) => contribution.is_canon || canonIds.has(contribution.id),
+      );
+
+      console.log('=== DEBUG canonIds:', Array.from(canonIds));
+      console.log('=== DEBUG canonContribs.length:', canonContribs.length);
+
+      let myContribution = null;
+      if (currentTurn && profile?.id) {
+        const { data } = await supabase
+          .from('contributions')
+          .select('*, author:profiles!author_id(*)')
+          .eq('turn_id', currentTurn.id)
+          .eq('author_id', profile.id)
+          .maybeSingle();
+        myContribution = data;
+      }
+
       return {
         story: storyRes.data,
-        currentTurn: turnRes.data,
-        canonContribs: contribRes.data ?? [],
+        currentTurn,
+        canonContribs,
+        myContribution,
         isMember: !!memberRes.data,
       };
     },
     enabled: !!id && !!profile?.id,
+    refetchInterval: 5000,
+    staleTime: 0,
   });
 
   useEffect(() => {
     if (data?.story) setCurrentStory(data.story as any);
     if (data?.currentTurn) setCurrentTurn(data.currentTurn as Turn);
+    setContributions((data?.canonContribs ?? []) as Contribution[]);
+    setMyContribution((data?.myContribution ?? null) as Contribution | null);
   }, [data]);
 
   const handleJoin = async () => {

@@ -4,10 +4,9 @@ import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Feather } from '@expo/vector-icons';
 import { supabase } from '../../../lib/supabase/client';
-import { VoteCard } from '../../../components/vote/VoteCard';
+import { VoteCard, type VoteContribution } from '../../../components/vote/VoteCard';
 import { useAuthStore } from '../../../lib/store/authStore';
 import { COLORS, SPACING, RADIUS } from '../../../constants/colors';
-import type { Contribution } from '../../../lib/supabase/types';
 
 export default function VoteScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -52,9 +51,13 @@ export default function VoteScreen() {
       if (!turn) return null; // Pas de tour en voting
 
       // 3. Récupérer les propositions (non-canoniques) du tour
+      // NOTE: on ne récupère volontairement PAS l'auteur ici. Le vote est
+      // anonyme (voir le texte affiché dans la FAQ ci-dessous) : afficher
+      // le pseudo/avatar de l'auteur pendant la phase de vote romprait
+      // l'impartialité annoncée aux utilisateurs.
       const { data: contributions, error: contribError } = await supabase
         .from('contributions')
-        .select('*, author:profiles!author_id(id, pseudo, avatar_url)')
+        .select('id, story_id, turn_id, content, vote_count, is_canon, created_at')
         .eq('turn_id', turn.id)
         .eq('is_canon', false)
         .order('vote_count', { ascending: false });
@@ -74,7 +77,7 @@ export default function VoteScreen() {
       return {
         turn,
         story,
-        contributions: contributions ?? [],
+        contributions: (contributions ?? []) as VoteContribution[],
         myVote: myVote?.contribution_id ?? null,
       };
     },
@@ -121,7 +124,7 @@ export default function VoteScreen() {
 
   // Tous les hooks AVANT les returns
   const totalVotes = data?.contributions?.reduce((sum, c) => sum + c.vote_count, 0) ?? 0;
-  const canVote = !data?.myVote && data?.contributions && data.contributions.length > 0;
+  const canVote: boolean = Boolean(!data?.myVote && data?.contributions && data.contributions.length > 0);
   const isVoting = voteMutation.isPending;
 
   // Early returns APRÈS les hooks
@@ -193,7 +196,7 @@ export default function VoteScreen() {
         {/* Vote Cards List */}
         {data?.contributions && data.contributions.length > 0 ? (
           <View style={styles.cardsContainer}>
-            {data.contributions.map((item: Contribution) => (
+            {data.contributions.map((item: VoteContribution) => (
               <VoteCard
                 key={item.id}
                 contribution={item}

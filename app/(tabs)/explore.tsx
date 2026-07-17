@@ -7,12 +7,13 @@ import { supabase } from '../../lib/supabase/client';
 import { useAuthStore } from '../../lib/store/authStore';
 import { COLORS, SPACING, RADIUS } from '../../constants/colors';
 import { Avatar } from '../../components/ui/Avatar';
-import type { Story } from '../../lib/supabase/types';
+import type { Profile, Story } from '../../lib/supabase/types';
 
 type ExploreFilter = 'recent' | 'active' | 'in-voting';
 
-interface ExploreStory extends Story {
-  creator?: { id: string; pseudo: string; avatar_url: string | null };
+interface ExploreStory extends Omit<Story, 'creator'> {
+  creator?: Pick<Profile, 'id' | 'pseudo' | 'avatar_url'>;
+  story_members?: { user_id: string }[];
   member_count?: number;
   is_member?: boolean;
   last_paragraph?: string;

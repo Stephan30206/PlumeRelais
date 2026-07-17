@@ -125,7 +125,6 @@ export default function CompleteProfileScreen() {
             onChangeText={setBio}
             maxLength={150}
             multiline
-            minHeight={60}
           />
 
           {error ? <Text style={styles.error}>{error}</Text> : null}

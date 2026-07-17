@@ -1,11 +1,17 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Animated } from 'react-native';
-import { Avatar } from '../ui/Avatar';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { COLORS, RADIUS, SPACING } from '../../constants/colors';
-import type { Contribution } from '../../lib/supabase/types';
+
+// Type volontairement restreint : pendant la phase de vote, l'auteur
+// n'est jamais chargé ni transmis à ce composant (vote anonyme).
+export interface VoteContribution {
+  id: string;
+  content: string;
+  vote_count: number;
+}
 
 interface Props {
-  contribution: Contribution;
+  contribution: VoteContribution;
   isSelected: boolean;
   canVote: boolean;
   totalVotes: number;
@@ -30,13 +36,8 @@ export function VoteCard({ contribution, isSelected, canVote, totalVotes, isVoti
         <Text style={styles.text} numberOfLines={4}>{contribution.content}</Text>
 
         <View style={styles.footer}>
-          <View style={styles.authorRow}>
-            {contribution.author && (
-              <>
-                <Avatar url={contribution.author.avatar_url} pseudo={contribution.author.pseudo} size={20} />
-                <Text style={styles.author}>{contribution.author.pseudo}</Text>
-              </>
-            )}
+          <View style={styles.anonymousTag}>
+            <Text style={styles.anonymousText}>🕶️ Proposition anonyme</Text>
           </View>
           <View style={styles.voteCount}>
             <Text style={styles.votes}>{contribution.vote_count}</Text>
@@ -75,8 +76,8 @@ const styles = StyleSheet.create({
   content: { padding: SPACING.md },
   text: { color: COLORS.text, fontSize: 14, lineHeight: 22, marginBottom: SPACING.md, fontStyle: 'italic' },
   footer: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  authorRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  author: { color: COLORS.textMuted, fontSize: 12 },
+  anonymousTag: { flexDirection: 'row', alignItems: 'center' },
+  anonymousText: { color: COLORS.textMuted, fontSize: 12, fontStyle: 'italic' },
   voteCount: { flexDirection: 'row', alignItems: 'baseline' },
   votes: { color: COLORS.primary, fontWeight: '700', fontSize: 18 },
   votesLabel: { color: COLORS.textMuted, fontSize: 12 },

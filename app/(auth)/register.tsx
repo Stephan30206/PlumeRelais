@@ -28,7 +28,7 @@ export default function RegisterScreen() {
     try {
       const result = schema.safeParse({ email, password, confirmPassword });
       if (!result.success) {
-        setError(result.error.errors[0]?.message || 'Formulaire invalide');
+        setError(result.error.issues[0]?.message || 'Formulaire invalide');
         return;
       }
 

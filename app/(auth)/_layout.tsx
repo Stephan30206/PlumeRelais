@@ -11,7 +11,6 @@ export default function AuthLayout() {
     <Stack screenOptions={{
       headerShown: false,
       contentStyle: { backgroundColor: COLORS.bg },
-      animationEnabled: true,
     }}>
       <Stack.Screen name="welcome" options={{ presentation: 'card' }} />
       <Stack.Screen name="login" options={{ presentation: 'card' }} />

@@ -49,8 +49,9 @@ export default function SecurityScreen() {
     setLoading(true);
     try {
       // D'abord vérifier le mot de passe actuel en se reconnectant
-      const { data: session } = await supabase.auth.getSession();
-      if (!session?.user?.email) {
+      const { data } = await supabase.auth.getSession();
+      const session = data.session;
+      if (!session?.user.email) {
         throw new Error('Session non trouvée');
       }
 

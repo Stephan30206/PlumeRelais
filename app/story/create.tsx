@@ -178,7 +178,6 @@ export default function CreateStoryScreen() {
             value={firstContent}
             onChangeText={setFirstContent}
             multiline
-            minHeight={70}
           />
 
           <Text style={styles.label}>Mode</Text>

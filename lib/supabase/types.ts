@@ -1,6 +1,6 @@
 export type StoryMode = 'blind_1' | 'blind_2' | 'open';
 export type StoryStatus = 'active' | 'voting' | 'completed' | 'draft';
-export type TurnPhase = 'writing' | 'voting' | 'closed';
+export type TurnPhase = 'proposing' | 'voting' | 'closed';
 
 export interface Profile {
   id: string;

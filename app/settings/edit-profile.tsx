@@ -133,7 +133,6 @@ export default function EditProfileScreen() {
               onChangeText={setBio}
               maxLength={150}
               multiline
-              minHeight={80}
             />
             <Text style={styles.charCount}>{bio.length}/150</Text>
           </View>

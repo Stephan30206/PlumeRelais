@@ -22,7 +22,7 @@ export default function LoginScreen() {
     try {
       const result = schema.safeParse({ email, password });
       if (!result.success) {
-        setError(result.error.errors[0]?.message || 'Formulaire invalide');
+        setError(result.error.issues[0]?.message || 'Formulaire invalide');
         return;
       }
 

@@ -24,7 +24,7 @@ export function ContributionInput({ visibleParagraphs, onSubmit, loading, mode }
   const handleSubmit = async () => {
     const result = schema.safeParse({ content });
     if (!result.success) {
-      setError(result.error.errors[0].message);
+      setError(result.error.issues[0].message);
       return;
     }
     setError(null);
