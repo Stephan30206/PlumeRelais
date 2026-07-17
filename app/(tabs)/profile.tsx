@@ -34,8 +34,7 @@ export default function ProfileScreen() {
         .from('contributions')
         .select('id, content, created_at, turn_id, story_id, is_canon, turn:turns(id, story_id, story:stories(title)), vote_count')
         .eq('author_id', profile!.id)
-        .order('created_at', { ascending: false })
-        .limit(10);
+        .order('created_at', { ascending: false });
       return data ?? [];
     },
     enabled: !!profile?.id,
@@ -269,7 +268,7 @@ export default function ProfileScreen() {
         </View>
         {contributions && contributions.length > 0 ? (
           <View style={styles.contributionsList}>
-            {contributions.map((contrib: any, i: number) => (
+            {contributions.slice(0, 3).map((contrib: any, i: number) => (
               <TouchableOpacity
                 key={contrib.id}
                 style={styles.contributionItem}
@@ -289,6 +288,11 @@ export default function ProfileScreen() {
                 <Feather name="chevron-right" size={18} color={COLORS.textMuted} />
               </TouchableOpacity>
             ))}
+            {contributions.length > 3 && (
+              <Text style={styles.moreContributions}>
+                +{contributions.length - 3} autre{contributions.length - 3 > 1 ? 's' : ''} contribution{contributions.length - 3 > 1 ? 's' : ''}
+              </Text>
+            )}
           </View>
         ) : (
           <Text style={styles.emptyText}>Aucune contribution pour le moment</Text>
@@ -473,6 +477,13 @@ const styles = StyleSheet.create({
   },
   contributionsList: {
     gap: SPACING.sm,
+  },
+  moreContributions: {
+    color: COLORS.primary,
+    fontSize: 12,
+    fontWeight: '600',
+    textAlign: 'center',
+    paddingVertical: SPACING.sm,
   },
   contributionItem: {
     flexDirection: 'row',
